@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_ref }} — StakeDX{% endblock %}
+{% set active = 'sell' %}
+
+{% block content %}
+<div class="center-wrap">
+  <div class="panel" style="text-align:center;">
+    <div class="done-circle"><span style="color:var(--yellow);font-size:22px;">✓</span></div>
+    <h2 class="panel-title" style="margin-top:16px">Order placed</h2>
+    <p class="panel-sub">
+      Confirming your {{ order.network }} transfer on-chain. Payout of
+      <strong>₹{{ "{:,}".format(order.payout_inr) }}</strong> follows once an admin verifies it.
+    </p>
+    <div class="receive-box" style="margin-top:0;">
+      <div class="field-label" style="margin:0">Order reference</div>
+      <div class="receive-value" style="font-size:18px;font-family:monospace;">{{ order.order_ref }}</div>
+    </div>
+    <div class="receive-box">
+      <div class="field-label" style="margin:0">Status</div>
+      <div class="receive-value" style="font-size:17px;">{{ order.status }}</div>
+    </div>
+    <a href="{{ url_for('transactions') }}" class="btn btn-dark btn-full" style="margin-top:18px;">View all orders →</a>
+  </div>
+</div>
+{% endblock %}

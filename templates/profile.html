@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Profile — StakeDX{% endblock %}
+{% set active = 'profile' %}
+
+{% block content %}
+<div class="page-head" style="text-align:center;">
+  <h1>Profile</h1>
+</div>
+
+<div class="center-wrap">
+  <div style="text-align:center;padding:10px 0 22px;">
+    <div class="avatar">{{ current_user.name[0]|upper }}</div>
+    <div style="font-size:19px;font-family:Georgia,serif;">{{ current_user.name }}</div>
+    <div class="verified-tag">🛡 Verified account</div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:var(--mute);">✉ {{ current_user.email }}</div>
+    {% if current_user.is_admin %}
+      <div style="margin-top:10px;">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-ghost" style="font-size:12px;padding:8px 16px;">⚙ Admin dashboard</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="action-grid">
+    <a href="{{ url_for('sell') }}" class="action-tile"><div class="icon">🛒</div><div class="title">Sell USDT</div><div class="sub">Receive INR</div></a>
+    <a href="{{ url_for('transactions') }}" class="action-tile"><div class="icon">🧾</div><div class="title">Transactions</div><div class="sub">Track every order</div></a>
+    <a href="#" class="action-tile"><div class="icon">👛</div><div class="title">Payout methods</div><div class="sub">Manage UPI / bank</div></a>
+    <a href="#" class="action-tile"><div class="icon">☎</div><div class="title">Support</div><div class="sub">WhatsApp help</div></a>
+  </div>
+
+  <a href="{{ url_for('logout') }}" class="signout-btn">↩ Sign out</a>
+
+  <div class="small-note">🔒 StakeDX · India's #1 rated USDT selling platform</div>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Admin — StakeDX{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Admin dashboard</h1>
+  <p>Verify orders, manage the published rate, keep an eye on volume.</p>
+</div>
+
+<div class="wrap" style="padding-bottom:60px;">
+
+  <div class="stats-row" style="flex-wrap:wrap;">
+    <div class="stat-card" style="flex:1;min-width:110px;"><div class="stat-value">{{ stats.total }}</div><div class="stat-label">Total orders</div></div>
+    <div class="stat-card" style="flex:1;min-width:110px;"><div class="stat-value">{{ stats.pending }}</div><div class="stat-label">Pending</div></div>
+    <div class="stat-card" style="flex:1;min-width:110px;"><div class="stat-value">{{ stats.completed }}</div><div class="stat-label">Completed</div></div>
+    <div class="stat-card" style="flex:1;min-width:110px;"><div class="stat-value">{{ stats.rejected }}</div><div class="stat-label">Rejected</div></div>
+    <div class="stat-card" style="flex:1;min-width:110px;"><div class="stat-value">{{ stats.users }}</div><div class="stat-label">Users</div></div>
+    <div class="stat-card" style="flex:1;min-width:140px;"><div class="stat-value">₹{{ "{:,}".format(stats.volume_inr) }}</div><div class="stat-label">Completed volume</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;margin-top:10px;">
+    <div>
+      <div class="filter-row">
+        <a href="{{ url_for('admin_dashboard', status='All') }}" class="filter-chip {{ 'active' if status_filter=='All' }}">All</a>
+        <a href="{{ url_for('admin_dashboard', status='Pending') }}" class="filter-chip {{ 'active' if status_filter=='Pending' }}">Pending</a>
+        <a href="{{ url_for('admin_dashboard', status='Completed') }}" class="filter-chip {{ 'active' if status_filter=='Completed' }}">Completed</a>
+        <a href="{{ url_for('admin_dashboard', status='Rejected') }}" class="filter-chip {{ 'active' if status_filter=='Rejected' }}">Rejected</a>
+      </div>
+
+      {% if orders %}
+        {% for o in orders %}
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <div style="font-weight:800;font-family:monospace;font-size:13.5px;">{{ o.order_ref }}</div>
+              <span style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:100px;
+                background:{{ '#EAF6EF' if o.status=='Completed' else ('#FDEEEC' if o.status=='Rejected' else '#FFF6DD') }};
+                color:{{ '#1F5D4F' if o.status=='Completed' else ('#B3261E' if o.status=='Rejected' else '#7A6B3D') }};">
+                {{ o.status }}
+              </span>
+            </div>
+            <div style="font-size:13px;color:var(--mute);margin-bottom:10px;">
+              {{ o.user.name }} ({{ o.user.email }}) · {{ o.created_at.strftime('%d %b %Y, %H:%M') }}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;margin-bottom:12px;">
+              <div><span style="color:var(--mute);">Sent:</span> {{ o.net_usdt }} USDT · {{ o.network }}</div>
+              <div><span style="color:var(--mute);">Payout:</span> ₹{{ "{:,}".format(o.payout_inr) }}</div>
+              <div><span style="color:var(--mute);">UPI:</span> {{ o.upi_id }}</div>
+              <div><span style="color:var(--mute);">Rate used:</span> ₹{{ o.rate }}</div>
+              <div style="grid-column:1/-1;"><span style="color:var(--mute);">Tx ref:</span> <span style="font-family:monospace;">{{ o.tx_reference }}</span></div>
+              {% if o.proof_filename %}
+                <div style="grid-column:1/-1;"><span style="color:var(--mute);">Proof file:</span> {{ o.proof_filename }}</div>
+              {% endif %}
+            </div>
+            {% if o.status == 'Pending' %}
+              <form method="POST" action="{{ url_for('admin_update_order', order_id=o.id) }}" style="display:flex;gap:8px;">
+                <button type="submit" name="status" value="Completed" class="btn btn-dark" style="flex:1;padding:9px 0;font-size:12.5px;">✓ Approve</button>
+                <button type="submit" name="status" value="Rejected" class="btn btn-ghost" style="flex:1;padding:9px 0;font-size:12.5px;color:#B3261E;border-color:#F3C6C0;">✕ Reject</button>
+              </form>
+            {% else %}
+              <form method="POST" action="{{ url_for('admin_update_order', order_id=o.id) }}">
+                <button type="submit" name="status" value="Pending" class="btn btn-ghost" style="width:100%;padding:9px 0;font-size:12.5px;">↺ Reopen as Pending</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;color:var(--mute);font-size:13px;padding:30px 0;">No orders in this filter.</div>
+      {% endif %}
+    </div>
+
+    <div>
+      <div class="panel" style="position:sticky; top:20px;">
+        <h2 class="panel-title" style="font-size:17px;">Published rate</h2>
+        <p class="panel-sub">This is the single rate applied to every new order — there is no per-order or per-user override anywhere in this codebase.</p>
+        <form method="POST" action="{{ url_for('admin_update_rate') }}">
+          <label class="field-label">Rate (₹ per USDT)</label>
+          <div class="input-box">
+            <input type="number" step="0.01" name="rate" value="{{ rate }}" required />
+          </div>
+          <button type="submit" class="btn btn-dark btn-full" style="margin-top:14px;">Update rate →</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

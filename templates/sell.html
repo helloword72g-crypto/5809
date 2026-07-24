@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Sell USDT — StakeDX{% endblock %}
+{% set active = 'sell' %}
+
+{% block content %}
+<div class="center-wrap" style="padding-top:8px;">
+  <div id="sellRoot"></div>
+
+  <form id="sellForm" method="POST" action="{{ url_for('sell') }}" style="display:none;">
+    <input type="hidden" name="amount" id="f_amount" />
+    <input type="hidden" name="network" id="f_network" />
+    <input type="hidden" name="upi_id" id="f_upi" />
+    <input type="hidden" name="tx_reference" id="f_utr" />
+    <input type="hidden" name="proof_filename" id="f_proof" />
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var RATE = {{ rate }};
+  var NETWORKS = [
+    { id: "trc20", label: "TRC20", icon: "▽", fee: {{ networks['trc20']['fee'] }} },
+    { id: "bep20", label: "BEP20", icon: "⬡", fee: {{ networks['bep20']['fee'] }} }
+  ];
+  var STEPS = ["Amount","Send","Receive","Verify","Review"];
+  var state = { step:0, amount:"", networkId:"trc20", upi:"", utr:"", proofName:"", copied:false };
+  var root = document.getElementById('sellRoot');
+
+  function esc(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+  function network(){ for (var i=0;i<NETWORKS.length;i++) if (NETWORKS[i].id===state.networkId) return NETWORKS[i]; return NETWORKS[0]; }
+  function numbers(){
+    var numeric = parseFloat(state.amount) || 0;
+    var n = network();
+    var netUsdt = Math.max(numeric - n.fee, 0);
+    var payout = Math.floor(netUsdt * RATE);
+    return { numeric:numeric, fee:n.fee, netUsdt:netUsdt, payout:payout, n:n };
+  }
+  function canGo(){
+    var v = numbers();
+    if (state.step===0) return v.numeric > v.fee;
+    if (state.step===1) return true;
+    if (state.step===2) return state.upi.trim().length > 4;
+    if (state.step===3) return state.utr.trim().length >= 6 && !!state.proofName;
+    return true;
+  }
+
+  function stepDots(){
+    var html = '<div class="stepper">';
+    for (var i=0;i<STEPS.length;i++){
+      var cls = "step-dot" + (i===state.step?" active":"") + (i<state.step?" done":"");
+      html += '<div class="step-item"><div class="'+cls+'">' + (i<state.step ? "✓" : (i+1)) + '</div>';
+      if (i<STEPS.length-1) html += '<div class="step-line"></div>';
+      html += '</div>';
+    }
+    return html + '</div>';
+  }
+
+  function render(){
+    var v = numbers();
+    var body = '';
+
+    if (state.step===0){
+      body += '<div class="panel" style="margin-bottom:16px;padding:14px 16px;">' +
+        '<div class="field-label" style="margin:0">Live sell rate</div>' +
+        '<div style="font-size:26px;font-weight:800">₹'+RATE.toFixed(2)+' <span style="font-size:13px;font-weight:600;color:var(--mute)">/ ₮ USDT</span></div>' +
+      '</div>';
+    }
+
+    body += stepDots();
+    body += '<div class="panel">';
+
+    if (state.step===0){
+      body += '<h2 class="panel-title">Enter amount to sell</h2>' +
+        '<div style="font-size:13px;color:var(--mute);margin-bottom:16px">₮ USDT on <strong>'+v.n.label+'</strong></div>' +
+        '<label class="field-label">USDT amount</label>' +
+        '<div class="input-box"><input id="amountInput" inputmode="decimal" placeholder="e.g., 100" value="'+esc(state.amount)+'" /></div>' +
+        '<div class="receive-box"><div class="field-label" style="margin:0">You will receive</div>' +
+          '<div class="receive-value">₹'+v.payout.toLocaleString("en-IN")+'</div></div>' +
+        '<label class="field-label">Select network</label>' +
+        '<div class="network-row">' +
+          NETWORKS.map(function(n){
+            return '<button type="button" class="network-chip netchip'+(n.id===state.networkId?' active':'')+'" data-net="'+n.id+'"><span>'+n.icon+'</span><span>'+n.label+'</span></button>';
+          }).join('') +
+        '</div>' +
+        '<div style="font-size:11.5px;color:var(--mute);margin-top:8px">Network fee: '+v.fee+' USDT · Net '+v.netUsdt.toFixed(2)+' USDT sold</div>';
+    } else if (state.step===1){
+      var addr = "TQn9Y2khEsgdYbzP...4rP8vL2xW9m";
+      body += '<h2 class="panel-title">Send your USDT</h2>' +
+        '<p class="panel-sub">Send exactly the net amount on <strong>'+v.n.label+'</strong> only.</p>' +
+        '<div class="warn-strip">Use a '+v.n.label+' wallet only — wrong network can lose funds.</div>' +
+        '<label class="field-label">Deposit address</label>' +
+        '<div class="input-box"><span style="font-size:12.5px;font-family:monospace;flex:1;word-break:break-all">'+addr+'</span>' +
+          '<button type="button" id="copyAddrBtn" style="background:var(--yellow);border:none;border-radius:8px;width:28px;height:28px;cursor:pointer">'+(state.copied?"✓":"⧉")+'</button></div>' +
+        '<div class="receive-box"><div class="field-label" style="margin:0">Amount to send</div>' +
+          '<div class="receive-value">'+v.netUsdt.toFixed(2)+' USDT</div></div>';
+    } else if (state.step===2){
+      body += '<h2 class="panel-title">Where should INR land?</h2>' +
+        '<p class="panel-sub">Same payout rail, same rate — every seller, every order.</p>' +
+        '<label class="field-label">UPI ID</label>' +
+        '<div class="input-box"><input id="upiInput" placeholder="yourname@bank" value="'+esc(state.upi)+'" /></div>' +
+        '<div class="receive-box"><div class="field-label" style="margin:0">Payout amount</div>' +
+          '<div class="receive-value">₹'+v.payout.toLocaleString("en-IN")+'</div></div>';
+    } else if (state.step===3){
+      body += '<h2 class="panel-title">Submit payment proof</h2>' +
+        '<p class="panel-sub">Reference of your USDT transfer, plus a screenshot filename for our records.</p>' +
+        '<label class="field-label">Tx hash / reference</label>' +
+        '<div class="input-box"><input id="utrInput" placeholder="Enter tx hash / reference number" value="'+esc(state.utr)+'" /></div>' +
+        '<label class="field-label">Transfer proof</label>' +
+        '<label class="upload-box"><input id="proofInput" type="file" style="display:none" /><span>'+esc(state.proofName||"Tap to upload screenshot")+'</span></label>';
+    } else if (state.step===4){
+      body += '<h2 class="panel-title">Review your order</h2>' +
+        '<p class="panel-sub">Double-check before submitting — an admin verifies every order manually.</p>' +
+        '<div class="receive-box" style="margin-top:0;"><div class="field-label" style="margin:0">Sending</div><div class="receive-value" style="font-size:18px;">'+v.netUsdt.toFixed(2)+' USDT · '+v.n.label+'</div></div>' +
+        '<div class="receive-box"><div class="field-label" style="margin:0">Payout</div><div class="receive-value">₹'+v.payout.toLocaleString("en-IN")+' → '+esc(state.upi)+'</div></div>' +
+        '<div class="receive-box"><div class="field-label" style="margin:0">Reference</div><div class="receive-value" style="font-size:15px;font-family:monospace;">'+esc(state.utr)+'</div></div>';
+    }
+    body += '</div>';
+
+    body += '<div class="footer-row">' +
+      '<button type="button" id="stepBack" class="btn btn-ghost"'+(state.step===0?' disabled':'')+'>← Back</button>' +
+      '<button type="button" id="stepNext" class="btn btn-dark" style="opacity:'+(canGo()?1:0.4)+'"'+(canGo()?'':' disabled')+'>'+(state.step===4?"Submit order":"Continue")+' →</button>' +
+    '</div>';
+    body += '<div class="small-note">◆ StakeDX · single published rate, no fund-type pricing</div>';
+    root.innerHTML = body;
+    bind();
+  }
+
+  function bind(){
+    var amountInput = document.getElementById('amountInput');
+    if (amountInput) amountInput.oninput = function(e){
+      state.amount = e.target.value.replace(/[^0-9.]/g,""); render();
+      var el = document.getElementById('amountInput'); if (el){ el.focus(); el.selectionStart=el.selectionEnd=el.value.length; }
+    };
+    document.querySelectorAll('.netchip').forEach(function(btn){
+      btn.onclick = function(){ state.networkId = btn.getAttribute('data-net'); render(); };
+    });
+    var copyBtn = document.getElementById('copyAddrBtn');
+    if (copyBtn) copyBtn.onclick = function(){ state.copied=true; render(); setTimeout(function(){ state.copied=false; render(); },1400); };
+    var upiInput = document.getElementById('upiInput');
+    if (upiInput) upiInput.oninput = function(e){
+      state.upi = e.target.value; render();
+      var el = document.getElementById('upiInput'); if (el){ el.focus(); el.selectionStart=el.selectionEnd=el.value.length; }
+    };
+    var utrInput = document.getElementById('utrInput');
+    if (utrInput) utrInput.oninput = function(e){
+      state.utr = e.target.value; render();
+      var el = document.getElementById('utrInput'); if (el){ el.focus(); el.selectionStart=el.selectionEnd=el.value.length; }
+    };
+    var proofInput = document.getElementById('proofInput');
+    if (proofInput) proofInput.onchange = function(e){
+      state.proofName = (e.target.files && e.target.files[0]) ? e.target.files[0].name : ""; render();
+    };
+    var backBtn = document.getElementById('stepBack');
+    if (backBtn) backBtn.onclick = function(){ if (state.step>0){ state.step--; render(); } };
+    var nextBtn = document.getElementById('stepNext');
+    if (nextBtn) nextBtn.onclick = function(){
+      if (!canGo()) return;
+      if (state.step < STEPS.length - 1){ state.step++; render(); return; }
+      // final step: populate hidden form and submit to Flask
+      var v = numbers();
+      document.getElementById('f_amount').value = state.amount;
+      document.getElementById('f_network').value = state.networkId;
+      document.getElementById('f_upi').value = state.upi;
+      document.getElementById('f_utr').value = state.utr;
+      document.getElementById('f_proof').value = state.proofName;
+      document.getElementById('sellForm').submit();
+    };
+  }
+
+  render();
+})();
+</script>
+{% endblock %}

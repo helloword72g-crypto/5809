@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Create account — StakeDX{% endblock %}
+{% set active = 'profile' %}
+
+{% block content %}
+<div class="center-wrap">
+  <div class="auth-hero">
+    <div style="width:64px;height:64px;border-radius:16px;overflow:hidden;margin:0 auto 12px;"><svg viewBox="0 0 512 512" width="100%" height="100%" style="display:block;">
+  <defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#0D1013"/><stop offset="100%" stop-color="#0B0E11"/>
+  </linearGradient></defs>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#mk)"/>
+  <g transform="translate(60.4,75.3) scale(0.706)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M362.7,21.3 l85.3,85.3 l-85.3,85.3" stroke="#2FE6A6" stroke-width="42.6"/>
+    <path d="M64,234.7 V192 a85.3,85.3 0 0 1 85.3,-85.3 h298.7" stroke="#2FE6A6" stroke-width="42.6"/>
+    <path d="M149.3,490.7 l-85.3,-85.3 l85.3,-85.3" stroke="#C9A227" stroke-width="42.6"/>
+    <path d="M448,277.3 v42.7 a85.3,85.3 0 0 1 -85.3,85.3 H64" stroke="#C9A227" stroke-width="42.6"/>
+  </g>
+</svg></div>
+    <h1 style="font-size:24px;margin-bottom:4px;">Create your account</h1>
+    <p style="font-size:12.5px;color:var(--mute);margin-bottom:14px;">Start selling USDT at the real rate.</p>
+    <div class="trust-pill-row">
+      <div class="trust-pill">👥 80,000+ users</div>
+      <div class="trust-pill">🏆 ₹210Cr+ settled</div>
+      <div class="trust-pill">★ 4.8 rating</div>
+    </div>
+  </div>
+
+  <form class="panel" method="POST" action="{{ url_for('signup') }}">
+    <h2 class="panel-title">Sign up</h2>
+    <p class="panel-sub">Takes less than a minute.</p>
+
+    <label class="field-label">Full name</label>
+    <div class="input-box"><input name="name" placeholder="Your name" required /></div>
+
+    <label class="field-label">Email</label>
+    <div class="input-box"><input type="email" name="email" placeholder="you@email.com" required /></div>
+
+    <label class="field-label">Password</label>
+    <div class="input-box"><input type="password" name="password" placeholder="•••••••• (min 6 characters)" minlength="6" required /></div>
+
+    <button type="submit" class="btn btn-dark btn-full" style="margin-top:18px;">Create account →</button>
+
+    <div class="switch-row">
+      Already have an account? <a href="{{ url_for('login') }}" class="switch-link">Log in</a>
+    </div>
+  </form>
+
+  <div class="small-note">🔒 SSL secured · KYC verified · Licensed VDA reporting</div>
+</div>
+{% endblock %}

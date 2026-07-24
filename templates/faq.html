@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}FAQ — StakeDX{% endblock %}
+{% set active = 'faq' %}
+
+{% block content %}
+<div class="page-head" style="text-align:center;">
+  <div class="eyebrow" style="display:inline-flex;">FAQ</div>
+  <h1>Good to know</h1>
+  <p>Everything you'd want to check before your first order.</p>
+</div>
+
+<section>
+  <div style="max-width:700px; margin:0 auto;">
+    <div class="faq-item">
+      <div class="faq-q">Does the rate change based on where my USDT came from? <span class="chev">+</span></div>
+      <div class="faq-a">No. StakeDX publishes one rate for every seller, every order, regardless of source. That's the whole point of the platform.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">How long does payout take? <span class="chev">+</span></div>
+      <div class="faq-a">Typically under 15 minutes after your on-chain transfer confirms. Larger orders may take slightly longer for manual verification.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Which networks are supported? <span class="chev">+</span></div>
+      <div class="faq-a">TRC20 (Tron) and BEP20 (BNB Smart Chain) today. Always double-check the network before sending — wrong network can lose funds.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Is KYC required? <span class="chev">+</span></div>
+      <div class="faq-a">Yes — every account is verified before payouts are enabled, in line with standard VDA reporting practice.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">What's the minimum order size? <span class="chev">+</span></div>
+      <div class="faq-a">10 USDT. There's no upper limit, though larger orders may need additional verification before payout.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">How do I contact support? <span class="chev">+</span></div>
+      <div class="faq-a">WhatsApp support is available 24×7 from the Profile page, or via the contact link in the footer.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="cta-band">
+    <h2>Still have questions?</h2>
+    <p>Our support team replies fast, every day of the week.</p>
+    <a href="{{ url_for('sell') }}" class="btn btn-dark" style="padding:14px 30px; font-size:14.5px;">Sell USDT now</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.faq-item').forEach(function(item){
+    item.addEventListener('click', function(){ item.classList.toggle('open'); });
+  });
+</script>
+{% endblock %}

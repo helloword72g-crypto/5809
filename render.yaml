@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: stakedx
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn app:app"
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAILS
+        value: "admin@stakedx.in"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stakedx-db
+          property: connectionString
+
+databases:
+  - name: stakedx-db
+    plan: free
